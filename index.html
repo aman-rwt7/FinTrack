@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTrack – Dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ══════════════════ SIDEBAR ══════════════════ -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">💰</div>
+        Fin<span style="color:var(--accent)">Track</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Main</div>
+
+      <button class="nav-item active" data-page="dashboard"
+        onclick="navigate('dashboard')">
+        <span class="nav-item-icon">📊</span>Dashboard
+      </button>
+
+      <button class="nav-item" data-page="transactions"
+        onclick="navigate('transactions')">
+        <span class="nav-item-icon">💳</span>Transactions
+      </button>
+
+      <button class="nav-item" data-page="analytics"
+        onclick="navigate('analytics')">
+        <span class="nav-item-icon">📈</span>Analytics
+      </button>
+
+      <button class="nav-item" data-page="budget"
+        onclick="navigate('budget')">
+        <span class="nav-item-icon">🎯</span>Budget
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatarInitial">U</div>
+        <div class="user-info">
+          <div class="user-name"  id="sidebarUserName">Loading…</div>
+          <div class="user-email" id="sidebarUserEmail"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;padding:0 10px">
+        <button class="theme-btn" id="themeBtn" title="Toggle dark mode">🌙</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" style="flex:1" onclick="logout()">Sign out →</button>
+      </div>
+    </div>
+
+  </aside>
+  <!-- /.sidebar -->
+
+  <!-- ══════════════════ MAIN ══════════════════ -->
+  <main class="main-content">
+
+    <!-- Mobile hamburger -->
+    <button class="btn btn-ghost btn-icon hamburger" id="hamburger" style="margin-bottom:16px">☰</button>
+
+    <!-- ─────────────── DASHBOARD PAGE ─────────────── -->
+    <div class="page active" id="page-dashboard">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-subtitle" id="dashGreeting">Your financial overview</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Transaction</button>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="summary-grid">
+        <div class="summary-card balance">
+          <div class="summary-label">Net Balance</div>
+          <div class="summary-amount mono" id="totalBalance">₹0</div>
+          <div class="summary-change">All time</div>
+        </div>
+        <div class="summary-card income">
+          <div class="summary-label">Total Income</div>
+          <div class="summary-amount mono" id="totalIncome">₹0</div>
+          <div class="summary-change">All time</div>
+        </div>
+        <div class="summary-card expense">
+          <div class="summary-label">Total Expense</div>
+          <div class="summary-amount mono" id="totalExpense">₹0</div>
+          <div class="summary-change">All time</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="section-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Monthly Overview</div>
+            <span class="text-muted" style="font-size:0.78rem" id="chartYear"></span>
+          </div>
+          <div class="chart-container"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">This Month's Spending</div>
+          </div>
+          <div class="chart-container"><canvas id="pieChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Recent tx + insights -->
+      <div class="section-grid">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Recent Transactions</div>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('transactions')">See all →</button>
+          </div>
+          <div class="tx-list" id="recentTxList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Spending Insights</div>
+          </div>
+          <div class="insight-list" id="insightList"></div>
+        </div>
+      </div>
+
+    </div><!-- /#page-dashboard -->
+
+
+    <!-- ─────────────── TRANSACTIONS PAGE ─────────────── -->
+    <div class="page" id="page-transactions">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Transactions</div>
+          <div class="page-subtitle" id="txCountBadge">0 transactions</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Transaction</button>
+      </div>
+
+      <div class="card">
+        <!-- Filters -->
+        <div class="tx-filters">
+          <input  class="form-input"  id="filterSearch"   placeholder="🔍 Search transactions…" style="min-width:200px">
+          <select class="form-select" id="filterCategory">
+            <option value="">All Categories</option>
+            <option>Food</option><option>Travel</option><option>Shopping</option>
+            <option>Bills</option><option>Entertainment</option><option>Health</option>
+            <option>Education</option><option>Salary</option><option>Investment</option>
+            <option>Other</option>
+          </select>
+          <select class="form-select" id="filterType">
+            <option value="">All Types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+          <input class="form-input" id="filterStart" type="date" title="From date" style="width:auto">
+          <input class="form-input" id="filterEnd"   type="date" title="To date"   style="width:auto">
+          <button class="btn btn-secondary btn-sm" id="clearFiltersBtn">Clear</button>
+        </div>
+
+        <div class="tx-list" id="txListFull"></div>
+        <div class="pagination" id="txPagination"></div>
+      </div>
+
+    </div><!-- /#page-transactions -->
+
+
+    <!-- ─────────────── ANALYTICS PAGE ─────────────── -->
+    <div class="page" id="page-analytics">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Analytics</div>
+          <div class="page-subtitle">Deep dive into your spending patterns</div>
+        </div>
+      </div>
+
+      <!-- Month stats strip -->
+      <div class="summary-grid" id="analyticsMonthStats" style="margin-bottom:20px"></div>
+
+      <!-- Charts -->
+      <div class="section-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Income vs Expense — Full Year</div></div>
+          <div class="chart-container"><canvas id="analyticsLineChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Category Breakdown — This Month</div></div>
+          <div class="chart-container"><canvas id="analyticsPieChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Trends table -->
+      <div class="card" style="margin-top:20px">
+        <div class="card-header"><div class="card-title">Month-over-Month Trends</div></div>
+        <div id="trendsTable"></div>
+      </div>
+
+    </div><!-- /#page-analytics -->
+
+
+    <!-- ─────────────── BUDGET PAGE ─────────────── -->
+    <div class="page" id="page-budget">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Budget</div>
+          <div class="page-subtitle">Set monthly spending limits per category</div>
+        </div>
+      </div>
+
+      <!-- Set budget form -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header"><div class="card-title">Set a Budget Limit</div></div>
+        <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+          <div class="form-group" style="margin-bottom:0;min-width:180px">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="budgetCategory">
+              <option value="">Select category…</option>
+              <option>Food</option><option>Travel</option><option>Shopping</option>
+              <option>Bills</option><option>Entertainment</option><option>Health</option>
+              <option>Education</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;min-width:160px">
+            <label class="form-label">Monthly Limit (₹)</label>
+            <input class="form-input" id="budgetLimit" type="number" min="1" placeholder="e.g. 5000">
+          </div>
+          <button class="btn btn-primary" id="budgetSaveBtn" onclick="addBudget()">Set Budget</button>
+        </div>
+      </div>
+
+      <!-- Budget cards -->
+      <div class="budget-grid" id="budgetGrid"></div>
+
+    </div><!-- /#page-budget -->
+
+  </main>
+  <!-- /.main-content -->
+
+</div><!-- /.app-layout -->
+
+
+<!-- ════════════ ADD / EDIT TRANSACTION MODAL ════════════ -->
+<div class="modal-overlay" id="txModal" onclick="handleOverlayClick(event)">
+  <div class="modal">
+
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Transaction</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <!-- Income / Expense toggle -->
+    <div class="type-toggle">
+      <button class="type-btn active expense" data-type="expense" onclick="setTypeBtn('expense')">
+        💸 Expense
+      </button>
+      <button class="type-btn" data-type="income" onclick="setTypeBtn('income')">
+        💰 Income
+      </button>
+    </div>
+    <input type="hidden" id="txTypeHidden" value="expense">
+
+    <form id="txForm" onsubmit="return false">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-input" id="txTitle" type="text" placeholder="e.g. Dinner at restaurant" maxlength="80">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Amount (₹)</label>
+          <input class="form-input" id="txAmount" type="number" min="0.01" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" id="txDate" type="date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="txCategory">
+          <option>Food</option><option>Travel</option><option>Shopping</option>
+          <option>Bills</option><option>Entertainment</option><option>Health</option>
+          <option>Education</option><option>Salary</option><option>Investment</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note <span style="color:var(--text3);font-weight:400">(optional)</span></label>
+        <input class="form-input" id="txNote" type="text" placeholder="Add a note…" maxlength="120">
+      </div>
+    </form>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="txSaveBtn" onclick="submitTxForm()">Save Transaction</button>
+    </div>
+
+  </div>
+</div><!-- /.modal-overlay -->
+
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- ════════════ SCRIPTS ════════════ -->
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/transactions.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/budget.js"></script>
+
+<script>
+  /* Close modal when clicking outside */
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('txModal')) closeModal();
+  }
+
+  /* Greeting */
+  (function() {
+    const h = new Date().getHours();
+    const g = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const el = document.getElementById('dashGreeting');
+    if (el && user.name) el.textContent = `${g}, ${user.name.split(' ')[0]} 👋`;
+
+    const yr = document.getElementById('chartYear');
+    if (yr) yr.textContent = new Date().getFullYear();
+  })();
+</script>
+
+</body>
+</html>

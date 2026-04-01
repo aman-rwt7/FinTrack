@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinTrack – Sign In</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Already logged in? Go to dashboard
+    if (localStorage.getItem('token')) window.location.href = 'index.html';
+  </script>
+  <style>
+    body { background: var(--bg); }
+    .auth-form-side { display: flex; }
+    #registerSide   { display: none; }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+
+  <!-- ── Brand Panel ── -->
+  <div class="auth-brand">
+    <div>
+      <div class="auth-brand-logo">Fin<span>Track</span></div>
+      <div class="auth-brand-tagline">Your personal finance command center</div>
+    </div>
+    <div class="auth-brand-features">
+      <div class="auth-brand-feature">
+        <div class="auth-brand-feature-icon">📊</div>
+        <span>Advanced analytics &amp; monthly trends</span>
+      </div>
+      <div class="auth-brand-feature">
+        <div class="auth-brand-feature-icon">🎯</div>
+        <span>Smart budget limits with warnings</span>
+      </div>
+      <div class="auth-brand-feature">
+        <div class="auth-brand-feature-icon">🔐</div>
+        <span>Secure JWT auth — your data stays private</span>
+      </div>
+      <div class="auth-brand-feature">
+        <div class="auth-brand-feature-icon">📱</div>
+        <span>Beautiful on desktop &amp; mobile</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Login Form ── -->
+  <div class="auth-form-side" id="loginSide">
+    <div class="auth-box">
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-subtitle">Sign in to your FinTrack account</div>
+
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="loginEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password">
+      </div>
+
+      <div id="loginError" style="color:var(--red);font-size:0.85rem;margin-bottom:12px;min-height:20px;text-align:center"></div>
+
+      <button class="btn btn-primary btn-full" id="loginBtn" onclick="handleLogin()">Sign In</button>
+
+      <div class="auth-switch">
+        Don't have an account? <a href="#" onclick="showRegister()">Create one free</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Register Form ── -->
+  <div class="auth-form-side" id="registerSide">
+    <div class="auth-box">
+      <div class="auth-title">Create account ✨</div>
+      <div class="auth-subtitle">Start tracking your finances today — it's free</div>
+
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" id="regName" type="text" placeholder="Jane Doe" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="regEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="regPassword" type="password" placeholder="Min 6 characters" autocomplete="new-password">
+      </div>
+
+      <div id="regError" style="color:var(--red);font-size:0.85rem;margin-bottom:12px;min-height:20px;text-align:center"></div>
+
+      <button class="btn btn-primary btn-full" id="regBtn" onclick="handleRegister()">Create Account</button>
+
+      <div class="auth-switch">
+        Already have an account? <a href="#" onclick="showLogin()">Sign in</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.auth-wrapper -->
+
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script>
+  /* ── Theme init ── */
+  const saved = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+
+  /* ── Show/Hide forms ── */
+  function showRegister() {
+    document.getElementById('loginSide').style.display    = 'none';
+    document.getElementById('registerSide').style.display = 'flex';
+    document.getElementById('regName').focus();
+  }
+  function showLogin() {
+    document.getElementById('registerSide').style.display = 'none';
+    document.getElementById('loginSide').style.display    = 'flex';
+    document.getElementById('loginEmail').focus();
+  }
+
+  /* ── Toast ── */
+  function showToast(msg, type = 'error') {
+    const icons = { success:'✅', error:'❌', info:'ℹ️' };
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span>${icons[type]||icons.info}</span><span>${msg}</span>`;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => { el.style.animation = 'toastOut .3s forwards'; setTimeout(() => el.remove(), 300); }, 3200);
+  }
+
+  /* ── Login ── */
+  async function handleLogin() {
+    const email    = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errEl    = document.getElementById('loginError');
+    const btn      = document.getElementById('loginBtn');
+    errEl.textContent = '';
+
+    if (!email || !password) { errEl.textContent = 'Both fields are required'; return; }
+
+    btn.textContent = 'Signing in…';
+    btn.disabled    = true;
+
+    const res = await api.login({ email, password });
+    btn.textContent = 'Sign In';
+    btn.disabled    = false;
+
+    if (res.success) {
+      localStorage.setItem('token', res.token);
+      localStorage.setItem('user',  JSON.stringify(res.user));
+      window.location.href = 'index.html';
+    } else {
+      errEl.textContent = res.message || 'Login failed';
+    }
+  }
+
+  /* ── Register ── */
+  async function handleRegister() {
+    const name     = document.getElementById('regName').value.trim();
+    const email    = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const errEl    = document.getElementById('regError');
+    const btn      = document.getElementById('regBtn');
+    errEl.textContent = '';
+
+    if (!name || !email || !password) { errEl.textContent = 'All fields are required'; return; }
+    if (password.length < 6)          { errEl.textContent = 'Password must be at least 6 characters'; return; }
+
+    btn.textContent = 'Creating account…';
+    btn.disabled    = true;
+
+    const res = await api.register({ name, email, password });
+    btn.textContent = 'Create Account';
+    btn.disabled    = false;
+
+    if (res.success) {
+      localStorage.setItem('token', res.token);
+      localStorage.setItem('user',  JSON.stringify(res.user));
+      window.location.href = 'index.html';
+    } else {
+      errEl.textContent = res.message || 'Registration failed';
+    }
+  }
+
+  /* ── Enter key support ── */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if (document.getElementById('loginSide').style.display !== 'none') handleLogin();
+    else handleRegister();
+  });
+</script>
+</body>
+</html>
